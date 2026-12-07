@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Result } from '../core/types'
+import StatusPill from './StatusPill.vue'
 import PlotPanel from './PlotPanel.vue'
 import MetricsStrip from './MetricsStrip.vue'
 defineProps<{ result: Result }>()

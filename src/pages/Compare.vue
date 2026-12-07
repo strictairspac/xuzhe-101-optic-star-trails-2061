@@ -4,17 +4,19 @@ import { controls } from '../domain/controls'
 import { meta, rowTime } from '../core/workspace'
 import { useWorkspace } from '../store'
 import SectionHead from '../components/SectionHead.vue'
+import StatusPill from '../components/StatusPill.vue'
 
 const app = useWorkspace()
-const baselineId = ref(app.state.runs[1]?.id ?? '')
-const candidateId = ref(app.state.runs[0]?.id ?? '')
+const baselineId = ref(app.state.localRuns[1]?.id ?? '')
+const candidateId = ref(app.state.localRuns[0]?.id ?? '')
 const changesOnly = ref(false)
-const baseline = computed(() => app.state.runs.find(run => run.id === baselineId.value))
-const candidate = computed(() => app.state.runs.find(run => run.id === candidateId.value))
+// 选取的演算可能来自其他窗口合并进来，选择器未重新挂载时也要能对上。
+const selectedBaseline = computed(() => app.state.localRuns.find(run => run.id === baselineId.value))
+const selectedCandidate = computed(() => app.state.localRuns.find(run => run.id === candidateId.value))
 
 const groups = computed(() => {
-  const left = baseline.value
-  const right = candidate.value
+  const left = selectedBaseline.value
+  const right = selectedCandidate.value
   if (!left || !right) return []
 
   function rows(first: Map<string, string>, second: Map<string, string>, labels = new Map<string, string>()) {
@@ -43,20 +45,20 @@ const groups = computed(() => {
 <template>
   <main>
     <SectionHead :title="meta.modules[4]" hint="选择两份已保存的演算，核对参数、指标、发现和输入记录的变化。" />
-    <section v-if="!baseline || !candidate" class="empty">
+    <section v-if="!selectedBaseline || !selectedCandidate" class="empty">
       至少保存两份演算才能对照。<RouterLink class="app-link" to="/workbench">返回{{ meta.modules[2] }}</RouterLink>
     </section>
     <template v-else>
       <section class="panel comparison-controls">
         <div class="form-grid">
           <label class="field"><span>基准演算</span><select v-model="baselineId">
-            <option v-for="(run, index) in app.state.runs" :key="run.id" :value="run.id" :disabled="run.id === candidateId">
-              第 {{ app.state.runs.length - index }} 次 · {{ run.scenario }} · {{ rowTime(run.at) }}
+            <option v-for="(run, index) in app.state.localRuns" :key="run.id" :value="run.id" :disabled="run.id === candidateId">
+              第 {{ app.state.localRuns.length - index }} 次 · {{ run.scenario }} · {{ rowTime(run.at) }}
             </option>
           </select></label>
           <label class="field"><span>比较演算</span><select v-model="candidateId">
-            <option v-for="(run, index) in app.state.runs" :key="run.id" :value="run.id" :disabled="run.id === baselineId">
-              第 {{ app.state.runs.length - index }} 次 · {{ run.scenario }} · {{ rowTime(run.at) }}
+            <option v-for="(run, index) in app.state.localRuns" :key="run.id" :value="run.id" :disabled="run.id === baselineId">
+              第 {{ app.state.localRuns.length - index }} 次 · {{ run.scenario }} · {{ rowTime(run.at) }}
             </option>
           </select></label>
         </div>
@@ -66,8 +68,8 @@ const groups = computed(() => {
         </div>
       </section>
       <div class="form-grid comparison-summaries">
-        <section class="panel" data-testid="baseline-result"><small>基准结论</small><h2>{{ baseline.result.headline }}</h2></section>
-        <section class="panel" data-testid="candidate-result"><small>比较结论</small><h2>{{ candidate.result.headline }}</h2></section>
+        <section class="panel" data-testid="baseline-result"><small>基准结论</small><h2>{{ selectedBaseline.result.headline }}</h2></section>
+        <section class="panel" data-testid="candidate-result"><small>比较结论</small><h2>{{ selectedCandidate.result.headline }}</h2></section>
       </div>
       <section v-for="group in groups" :key="group.title" class="panel comparison-group">
         <h2>{{ group.title }}</h2>
